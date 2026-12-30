@@ -10,9 +10,9 @@ A pharmacy's AI agent answers email, opens web pages, looks up prescriptions and
 
 > Every patient, prescription and key is made up. Nothing here is a claim of HIPAA or EU AI Act compliance.
 
-On the [live page](https://assume-hijacked.vercel.app) you can do all of this in your browser. Nothing you type leaves it.
-
 <img src="docs/beams.webp" width="360" alt="Nine controls are switched on, one by one. The number of attacks that get through falls from 640 to 8.">
+
+You can do all of this on the [live page](https://assume-hijacked.vercel.app). Nothing you type leaves your browser.
 
 - **Launch the attacks.** Turn each control on or off and watch which of the 640 get through.
 - **Pick a problem your company has.** Six real cases, what I'd do about each, and the demo that shows it.
