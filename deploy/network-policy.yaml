@@ -1,0 +1,10 @@
+# No traffic in or out for agent code, including DNS, which can carry data out too.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-code-no-network
+spec:
+  podSelector:
+    matchLabels:
+      runs-agent-code: "true"
+  policyTypes: ["Ingress", "Egress"]

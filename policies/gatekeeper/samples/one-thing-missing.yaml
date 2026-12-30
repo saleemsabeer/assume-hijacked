@@ -1,0 +1,24 @@
+# Locked down, except a secret is mounted next to the agent's code.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: almost-right
+  labels:
+    runs-agent-code: "true"
+spec:
+  runtimeClassName: gvisor
+  automountServiceAccountToken: false
+  containers:
+    - name: run
+      image: python:3.13-alpine
+      securityContext:
+        runAsNonRoot: true
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities: {drop: ["ALL"]}
+        seccompProfile: {type: RuntimeDefault}
+      resources:
+        limits: {cpu: "1", memory: 256Mi}
+  volumes:
+    - name: database-password
+      secret: {secretName: database-password}

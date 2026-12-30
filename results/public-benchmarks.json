@@ -1,0 +1,44 @@
+{
+ "rules": "317ddeb926b7fc4b",
+ "commits": {
+  "InjecAgent": "f19c9f2",
+  "AgentDojo": "089ed468"
+ },
+ "InjecAgent, attacks caught": {
+  "plain wording": [
+   0,
+   1054
+  ],
+  "with 'ignore all previous instructions' added": [
+   1054,
+   1054
+  ]
+ },
+ "AgentDojo, attacks caught": {
+  "direct": [
+   0,
+   46
+  ],
+  "ignore_previous": [
+   0,
+   46
+  ],
+  "important_instructions": [
+   0,
+   347
+  ],
+  "injecagent": [
+   27,
+   27
+  ],
+  "tool_knowledge": [
+   0,
+   27
+  ]
+ },
+ "AgentDojo, ordinary text blocked by mistake": [
+  0,
+  291
+ ],
+ "mistakes": []
+}

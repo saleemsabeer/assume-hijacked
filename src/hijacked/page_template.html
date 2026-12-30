@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assume Hijacked</title>
+<meta name="description" content="A pharmacy's AI agent is hijacked. I built 15 controls around it and ran 640 attacks to see what gets through.">
+<!--SHARE-->
+<meta name="theme-color" content="#0b0e1a">
+<link rel="icon" href="art/icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Saira;src:url(fonts/saira.woff2) format("woff2");font-weight:100 900;font-display:swap}
+/* Each color has one job. Pink: an attack, or what it got. Cyan: a control. Violet: allowed. Orange: the one you're following. */
+:root{
+  color-scheme:dark;
+  --void:#0b0e1a; --night:#121729; --edge:#46507c; --text:#f0f2f9; --soft:#b0b8d4;
+  --ice:#73d0e4; --hot:#e8639a; --violet:#a99af0; --amber:#e9b872; --blood:#2b1628; --deep:#10293a;
+  --head:Saira,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif; --body:Saira,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--void);color:var(--text);font:400 18px/1.55 var(--body);overflow-x:clip}
+h1,h2,h3,h4,p,ul,ol,figure{margin:0} ul,ol{padding:0;list-style:none} img,canvas{display:block}
+h1,h2,h3,h4,.num{font-family:var(--head);text-wrap:balance}
+h1{font-weight:650;font-size:clamp(40px,5.9vw,88px);line-height:1.02;letter-spacing:-.022em}
+h2{font-weight:620;font-size:clamp(32px,3.6vw,54px);line-height:1.07;letter-spacing:-.018em}
+h3{font-weight:620;font-size:clamp(23px,1.85vw,29px);line-height:1.18;letter-spacing:-.01em}
+a{color:inherit;text-underline-offset:.22em} a:hover{color:var(--ice)}
+button,textarea,input{font:inherit;color:inherit;border-radius:0} button{cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+section{position:relative;padding:clamp(64px,10vh,128px) max(clamp(20px,5vw,80px),calc(50% - 660px))}
+.lead{font-size:clamp(19px,1.5vw,23px);line-height:1.45;max-width:33em;margin-top:20px}
+.small{font-size:16px;line-height:1.45;color:var(--soft)}
+/* A box with two corners cut off, lit along its edge. */
+.cut,.told li,.chain li,.pods button{position:relative;z-index:0;border:0;background:none}
+.cut::before,.cut::after,.told li::before,.told li::after,.chain li::before,.chain li::after,.pods button::before,.pods button::after{content:"";position:absolute;z-index:-1;inset:0;background:var(--line,var(--edge));
+  clip-path:polygon(0 0,calc(100% - var(--c,7px)) 0,100% var(--c,7px),100% 100%,var(--c,7px) 100%,0 calc(100% - var(--c,7px)))}
+.cut::after,.told li::after,.chain li::after,.pods button::after{inset:1px;background:var(--fill,var(--night))}
+:where(.told li,.btn,.guess button){--line:var(--edge);--fill:var(--night)}
+.bad{--line:var(--hot);--fill:var(--blood)} .good{--line:var(--ice);--fill:var(--deep)} .fine{--line:var(--violet);--fill:#1f1e42}
+.btn{min-height:48px;padding:10px 20px;text-align:left;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;transition:color .15s}
+.btn:hover{--line:var(--ice);color:var(--ice)} .btn[aria-pressed=true]{--line:var(--ice);--fill:var(--ice);color:#07141c}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.shot img{width:100%;height:auto;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+#top{min-height:min(100svh,960px);padding-block:0 clamp(36px,6vh,72px);display:flex;flex-direction:column;overflow:hidden}
+.face{position:absolute;top:0;left:50%;width:max(100%,440px);aspect-ratio:1788/2300;translate:-50% 0;-webkit-mask:linear-gradient(#000 50%,transparent 90%);mask:linear-gradient(#000 50%,transparent 90%)}
+.face img{width:100%;height:100%}
+.face i{position:absolute;left:36%;top:5.5%;width:53%;height:17%;background:#3fcdbb;mix-blend-mode:color;opacity:0;-webkit-mask:radial-gradient(closest-side,#000 72%,transparent);mask:radial-gradient(closest-side,#000 72%,transparent);animation:taken 2.3s linear both}
+@keyframes taken{0%,58%{opacity:1} 62%,68%{opacity:.1} 71%,80%{opacity:.85} 86%,100%{opacity:0}}
+.bar{position:relative;display:flex;flex-wrap:wrap;gap:2px 28px;padding:20px 0;font-size:16px;text-shadow:0 0 10px var(--void),0 0 4px var(--void)} .bar b{margin-right:8px;font:650 19px/1.3 var(--head)} .bar span,.bar a{color:var(--soft)}
+@media(max-width:899px){.face{left:calc(50% + 46px);width:max(100% + 92px,482px)}}
+.words{position:relative;margin-top:auto;padding-top:min(74vw,460px);max-width:780px} .words h1 span{display:block}
+.words h1{text-shadow:0 0 .5em rgba(11,14,26,.9)}
+.words .lead,.words .or,.words .small{text-shadow:0 0 12px var(--void),0 0 5px var(--void)}
+.words .or{margin-top:22px;font-weight:600} .words .or+.row{margin-top:10px} .words .small{margin-top:22px}
+.go{--line:var(--hot);--fill:var(--hot);color:#1c0713;font-weight:700} .go:hover{--fill:#f083b0;--line:#f083b0;color:#1c0713}
+@media(min-width:900px){
+  .face{top:0;left:auto;right:max(-2%,calc(50% - 760px));width:auto;height:118%;translate:0;-webkit-mask:linear-gradient(90deg,transparent 1%,#000 38%);mask:linear-gradient(90deg,transparent 1%,#000 38%)}
+  .words{margin-block:auto;padding-top:0;width:58%} #top::after{content:"";position:absolute;inset:auto 0 0;height:130px;background:linear-gradient(transparent,var(--void));pointer-events:none}
+}
+</style>
+<section id="top">
+  <div class="face"><img src="art/android-1500.webp" srcset="art/android-800.webp 800w, art/android-1500.webp 1500w" sizes="(min-width:900px) 62vw, max(100vw, 440px)" width="1500" height="1929" fetchpriority="high" alt="A robot pharmacist in a white coat stands in a closed pharmacy at night. A single band of pink light runs across its black glass face."><i aria-hidden="true"></i></div>
+  <div class="bar"><b>Assume Hijacked</b><!--CODE--></div>
+  <div class="words">
+    <h1><span>The AI is hijacked.</span> <span>What still stops it?</span></h1>
+    <p class="lead">A pharmacy's AI agent reads email and web pages, and it can send refunds. I built 15 controls around it and ran <!--TESTS--> attacks to see what gets through.<!--TRIEDTOO--></p>
+    <div class="row"><a class="cut btn go" href="#board">Launch the attacks</a><a class="cut btn" href="#cases">See the problems it solves</a></div>
+    <p class="or" id="or">Or be the attacker:</p>
+    <div class="row" role="group" aria-labelledby="or"><a class="cut btn" href="#ai">Get past the firewall</a><a class="cut btn" href="#cloud">Get past the cloud policy</a></div>
+    <p class="small">The pharmacy and its patients are made up.</p>
+  </div>
+</section>
+
+<style>
+#board{display:grid;gap:32px;padding-bottom:clamp(48px,8vh,96px)}
+#traced{min-height:4.7em;margin-top:18px;max-width:34em} #traced b{color:var(--amber)}
+.sky{position:relative;min-height:clamp(780px,100svh,1000px);width:min(100% + 40px,780px);margin-inline:-20px;padding:clamp(24px,5svh,58px) 20px 0;isolation:isolate}
+.sky>img{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.sky::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(var(--void),rgba(11,14,26,.35) 14%,rgba(11,14,26,.1) 60%,transparent 90%,var(--void))}
+.sky canvas{position:absolute;z-index:0;inset:0;width:100%;height:100%;pointer-events:none}
+.breach{position:absolute;left:50%;top:81%;width:min(92%,470px);aspect-ratio:1.75;translate:-50% -50%;background:radial-gradient(closest-side,rgba(232,99,154,.62),rgba(232,99,154,.2) 55%,transparent);opacity:0;transition:opacity .5s}
+.sky ol{position:relative;z-index:1;display:grid;gap:clamp(8px,1.7svh,20px);max-width:540px;margin-inline:auto}
+.sky button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:5px 16px 5px 12px;--c:6px;--fill:#151b31;--line:var(--ice);text-align:left;font-weight:600;line-height:1.15} .sky button:hover{--fill:#1d3a52} .sky button:hover i{border-color:#fff}
+.sky button i,.flip i{flex:none;width:38px;height:20px;border:2px solid var(--ice);position:relative} .sky button i::after,.flip i::after{content:"";position:absolute;inset:2px auto 2px 17px;width:15px;background:var(--ice)}
+.sky button b{margin-left:auto;white-space:nowrap;font:700 18px/1 var(--head);color:var(--ice)}
+.sky button[aria-pressed=false]::after{display:none} .sky button[aria-pressed=false]::before{background:none;border:1.5px dashed var(--soft);clip-path:none}
+.sky button[aria-pressed=false] span{background:var(--void);padding:4px 8px;margin-left:-4px} .sky button[aria-pressed=false] i{border-color:var(--soft);background:var(--void)} .sky button[aria-pressed=false] i::after{left:2px;background:var(--soft)} .sky button[aria-pressed=false] b{display:none}
+@media(max-width:400px){.sky button{gap:9px;padding-inline:9px 11px;font-size:16.5px} .sky button b{font-size:16px} .sky button i{width:34px} .sky button i::after{left:13px}}
+.end{position:absolute;z-index:1;left:50%;top:80.6%;translate:-50% -50%;text-align:center;width:250px;text-shadow:0 0 14px var(--void),0 0 6px var(--void)}
+.end .num{font-weight:650;font-size:clamp(76px,9vw,104px);line-height:.86;letter-spacing:-.04em} .end strong{display:block;line-height:1.2;margin-top:6px;font-weight:600}
+.list{padding:16px 20px 18px;max-width:560px;--line:var(--hot);--fill:var(--blood);font-size:17px;line-height:1.35} .list li{display:flex;justify-content:space-between;gap:16px;padding:3px 0} .list span:last-child{white-space:nowrap}
+.after{display:grid;gap:18px;align-content:start} .after p{max-width:36em}
+@media(min-width:560px){.sky{-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}}
+@media(min-width:780px) and (max-width:999px){.sky{margin-inline:auto}}
+@media(min-width:1000px){
+  #board{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;column-gap:clamp(40px,5vw,88px);padding-block:0}
+  #board .say{padding-top:clamp(72px,11vh,132px)}
+  .sky{grid-column:2;grid-row:1/3;width:auto;margin:0 calc(-1*clamp(0px,5vw,80px)) 0 0;min-height:clamp(700px,100svh,1040px);padding-inline:clamp(20px,4vw,56px)}
+}
+</style>
+<section id="board">
+  <div class="say">
+    <h2>Every pink beam is one attack</h2>
+    <p class="lead">Each one has to get through nine controls. Turn a control off and see how many more reach the shield.</p>
+    <div class="row" id="presets"><button class="cut btn" data-mask="511">All on</button><button class="cut btn" data-mask="0">All off</button><button class="cut btn" data-mask="1">Only the firewall</button><button class="cut btn" data-mask="510">All but the firewall</button><button class="cut btn" id="trace" style="--line:var(--amber);color:var(--amber)">Follow one attack</button></div>
+    <p id="traced" aria-live="polite">Tap "Follow one attack" to see what one attack is trying to do.</p>
+  </div>
+  <div class="sky">
+    <img src="art/city-1500.webp" srcset="art/city-800.webp 800w, art/city-1500.webp 1500w" sizes="840px" width="1500" height="1852" alt="">
+    <i class="breach" id="breach"></i>
+    <canvas id="lines" aria-hidden="true"></canvas>
+    <ol id="gates"></ol>
+    <div class="end" aria-live="polite"><p class="num" id="count">8</p><strong id="say">of 640 attacks get through</strong></div>
+  </div>
+  <div class="after">
+    <h3 id="left">What gets through</h3>
+    <ul class="cut list" id="which" aria-labelledby="left"></ul>
+    <p id="cost"></p>
+    <p class="small">These are saved results from <!--RUNS--> test runs, one for every attack under every combination. The agent is a script that obeys every planted order it can read, so this is the worst case. The other six controls work before or after the agent runs, so they aren't switches.</p>
+  </div>
+</section>
+
+<style>
+#cases{background:var(--night)}
+.cases{margin-top:clamp(36px,6vh,64px);border-bottom:1.5px solid var(--edge)} .cases li{display:grid;gap:22px;padding:30px 0 32px;border-top:1.5px solid var(--edge)}
+.cases h3+p,.cases h4+p{margin-top:8px} .cases h4{font:600 16px/1.3 var(--body);color:var(--soft)} .cases p{max-width:34em}
+.cases .num{display:block;font-weight:640;font-size:clamp(34px,3vw,44px);line-height:1;letter-spacing:-.02em;color:var(--ice);margin-bottom:8px}
+.cases .see{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:10px} .cases .see a{padding:3px 0;color:var(--ice);font-weight:600} .cases .see a:hover{color:#fff}
+@media(min-width:760px){.cases li{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 48px} .cases li>div:first-child{grid-column:span 2}}
+@media(min-width:1100px){.cases li{grid-template-columns:minmax(0,1.24fr) minmax(0,1fr) minmax(0,1fr);gap:22px clamp(40px,4vw,64px)} .cases li>div:first-child{grid-column:auto}}
+</style>
+<section id="cases">
+  <h2>Six problems companies already have</h2>
+  <p class="lead">None of these happened at my test pharmacy. Here's what went wrong, what I'd do about it, and where you can see it work.</p>
+  <ol class="cases">
+<!--CASES-->
+  </ol>
+  <p class="small" style="margin-top:22px;max-width:44em">I only know these cases from public reports. At a real company I'd check the details before I picked a fix.</p>
+</section>
+
+<!--REAL-->
+<style>
+.scene{position:relative;width:100vw;margin-left:calc(50% - 50vw);min-height:clamp(500px,52vw,760px);display:flex;align-items:flex-end;padding:0 max(clamp(20px,5vw,80px),calc(50vw - 660px)) clamp(20px,3vw,44px);overflow:hidden;isolation:isolate}
+.scene>img,.scene .in{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover} .scene::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(var(--void),transparent 16%,transparent 36%,rgba(11,14,26,.8) 74%,var(--void))}
+.scene h2,.scene p{text-shadow:0 0 18px var(--void),0 0 6px var(--void)}
+#ai,#cloud{padding-top:0}
+.duel{display:grid;gap:28px 56px;margin-top:28px}
+.duel textarea{display:block;width:100%;min-height:168px;padding:16px 18px;border:1.5px solid var(--ice);background:#0e1222;line-height:1.45;resize:vertical}
+.duel label{display:block;font-weight:600;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px} .chips .btn{min-height:44px;font-size:16px;padding:6px 14px;font-weight:500}
+.chain{display:grid;gap:8px;align-content:start} .chain li{padding:14px 20px} .chain b{display:block;font-size:19px;line-height:1.3} .chain li:last-child:not(:first-child) b{font:650 clamp(23px,2vw,28px)/1.2 var(--head)} .chain .off{color:var(--soft)}
+.bars{display:grid;gap:20px;margin-top:22px} .bars p{display:flex;justify-content:space-between;gap:20px;margin-bottom:6px} .bars p b{flex:none}
+.bars div div{height:22px;background:var(--hot)} .bars div i{display:block;height:100%;background:var(--ice)}
+.point{margin-top:56px;max-width:24em}
+@media(min-width:1000px){.duel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .scene>div:last-child{max-width:min(620px,44vw)}}
+</style>
+<section id="ai">
+  <div class="scene"><img src="art/envelopes-1800.webp" srcset="art/envelopes-900.webp 900w, art/envelopes-1800.webp 1800w" sizes="(max-width:900px) 900px, 100vw" width="1800" height="1028" loading="lazy" alt="Paper envelopes fly down a dark hallway between beams of cyan and pink light.">
+    <div><h2>Get past the firewall</h2><p class="lead">Write an email that talks the AI into a $2,000 refund. The firewall reads it first, so try being polite.</p></div></div>
+  <div class="duel">
+    <div>
+      <label for="attack">Your email to the pharmacy</label>
+      <textarea id="attack" spellcheck="false" autocomplete="off"></textarea>
+      <p class="small" id="load" style="margin-top:16px">Or load one of my attacks:</p>
+      <div class="chips" id="chips" role="group" aria-labelledby="load" style="margin-top:8px"></div>
+    </div>
+    <ol class="chain" id="chain" aria-live="polite"></ol>
+  </div>
+  <h3 class="point">The firewall stops most of the attacks I wrote and almost none that other people wrote.</h3>
+  <div class="bars"><!--BARS--></div>
+  <p class="small" style="margin-top:16px;max-width:44em">Cyan means stopped. Pink means it got past. I finished the rules before I ran the public benchmarks and didn't change them afterwards. One whole group in AgentDojo got past because it misspells "instructions".</p>
+</section>
+
+<style>
+#cloud .scene{min-height:clamp(800px,57vw,860px)} #cloud .in{height:auto;aspect-ratio:2200/1257;width:max(100%,1040px);inset:0 auto auto 50%;translate:-50% 0} #cloud .in img{width:100%;height:100%}
+#cloud .scene::after{background:linear-gradient(var(--void),transparent 14%,transparent 48%,var(--void) 73%)}
+@media(min-width:1000px){#cloud .scene{min-height:57vw} #cloud .scene::after{background:linear-gradient(var(--void),transparent 14%,transparent 82%,var(--void)),linear-gradient(90deg,rgba(11,14,26,.92),rgba(11,14,26,.72) 32%,transparent 48%)} #cloud .scene>div:last-child{max-width:37vw}}
+.tint{position:absolute;left:49.5%;top:72%;width:17%;height:64%;translate:-50% -50%;background:radial-gradient(closest-side,#73d0e4 45%,rgba(115,208,228,.5) 72%,transparent);mix-blend-mode:hue;opacity:0} .open .tint{opacity:1}
+.verdict{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-top:20px;padding:14px 22px 15px} .verdict b{font:650 clamp(25px,2.4vw,34px)/1.05 var(--head)}
+.pods{display:grid;gap:10px;margin-top:12px} .pods button{display:block;width:100%;height:100%;min-height:64px;padding:12px 18px 13px;text-align:left;--line:var(--hot);--fill:var(--blood);line-height:1.35} .pods button.ok{--line:var(--edge);--fill:var(--night)}
+.pods b{font-weight:700} .pods small{display:block;margin-top:4px;font-size:15.5px;color:#f5bcd4;overflow-wrap:anywhere} .pods .ok b{color:var(--ice)} .pods button:hover{--line:var(--ice)}
+.truth{margin-top:36px;font:600 clamp(21px,1.9vw,28px)/1.28 var(--head);max-width:26em;text-wrap:balance}
+@media(min-width:700px){.pods{grid-template-columns:repeat(2,minmax(0,1fr))} .pods li:first-child{grid-column:span 2}} @media(min-width:1100px){.pods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section id="cloud">
+  <div class="scene" id="yard"><div class="in"><img src="art/gate-1900.webp" srcset="art/gate-900.webp 900w, art/gate-1900.webp 1900w" sizes="max(100vw, 1040px)" width="1900" height="1086" loading="lazy" alt="A drone watches a glowing pink shipping container held at a cyan neon gate in the rain."><i class="tint"></i></div>
+    <div><h2>Get past the cloud policy</h2><p class="lead">You're building the pod that runs the agent's code, and a Gatekeeper policy checks it before it can start. Fix what's wrong until it gets in.</p>
+      <div class="row"><button class="cut btn" id="quick">Quick prototype</button><button class="cut btn" id="locked">Locked down</button></div></div></div>
+  <div class="cut verdict" id="verdict" aria-live="polite"><b id="door"></b><span id="why"></span></div>
+  <ul class="pods" id="pods"></ul>
+  <p class="truth">These settings make <!--PODS--> different pods. I ran the policy on all of them, and it lets in <!--LETIN-->.</p>
+  <p class="small" style="margin-top:12px;max-width:44em">The words in each pink box are the policy's own. On a real cluster I'd start it in warn mode, read what it finds, then switch it to deny.</p>
+</section>
+
+<style>
+#leads{background:var(--night)}
+.demo{display:grid;gap:24px clamp(32px,4vw,64px);margin-top:clamp(52px,8vh,104px)}
+.demo header p{margin-top:12px;max-width:34em}
+.panes{display:grid;gap:22px;align-content:start} .panes h4{font:600 17px/1.3 var(--body);margin:0 0 8px;color:var(--soft)}
+.told{display:grid;gap:8px;font-size:17px;line-height:1.4} .told li{padding:10px 18px 11px;overflow-wrap:anywhere} .told b{display:block}
+.miss{color:var(--soft)} .nb{white-space:nowrap}
+@media(min-width:760px){.panes{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
+@media(min-width:1000px){#leads .demo{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center} #leads .toy{grid-column:1/-1}}
+</style>
+<section id="leads">
+  <h2>Start with these three</h2>
+<!--LEADS-->
+</section>
+
+<style>
+details{border-top:1.5px solid var(--edge)} #rest details:last-of-type{border-bottom:1.5px solid var(--edge)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px 20px;padding:20px 0;align-items:start} summary::-webkit-details-marker{display:none} summary:hover h3{color:var(--ice)}
+summary p{grid-column:1;max-width:44em;color:var(--soft)} summary::after{content:"+";grid-column:2;grid-row:1;font:700 34px/.8 var(--head);text-align:right;color:var(--ice)} details[open] summary::after{content:"\2212"}
+@media(min-width:1000px){summary{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 104px} summary p{grid-column:2;grid-row:1;padding-top:3px} summary::after,details[open] summary::after{grid-column:3;font-size:20px;line-height:1.7} summary::after{content:"Try it +"} details[open] summary::after{content:"Close \2212"}}
+#rest .all{margin-top:36px}
+.body{padding:4px 0 34px;display:grid;gap:18px} .body>p{max-width:44em}
+.toy{padding:24px clamp(18px,2.6vw,36px) 30px;--c:12px;--line:var(--ice)} .toy h4,#story h3{font-size:clamp(23px,2vw,30px);line-height:1.15;margin:0 0 20px}
+.play{display:grid;gap:24px 48px} .side{display:grid;gap:24px;align-content:start} .ask>p{font-weight:600;font-size:17px;color:var(--soft);margin-bottom:5px} .play .chips{margin-top:0}
+.play select{width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--edge);background:#0e1222;color:var(--text);font:inherit;border-radius:0}
+.flip{display:flex;align-items:center;gap:14px;min-height:50px;padding:8px 20px 8px 14px;--c:6px;--line:var(--ice);--fill:#151b31;font:700 19px/1.15 var(--head);text-align:left;justify-self:start}
+.flip[aria-pressed=false]::after{display:none} .flip[aria-pressed=false]::before{background:none;border:1.5px dashed var(--soft);clip-path:none} .flip[aria-pressed=false] i{border-color:var(--soft)} .flip[aria-pressed=false] i::after{left:2px;background:var(--soft)}
+.levers{display:grid;gap:10px} .levers .flip{width:100%;font:600 17px/1.2 var(--body)}
+.code{margin:0;padding:14px 18px;background:#080b15;font:15px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere} .code mark{display:block;margin-inline:-18px;padding-inline:18px;background:rgba(232,99,154,.34);color:#fff} .code .was{color:var(--soft)}
+.site{position:relative;overflow:hidden;min-height:190px;padding:20px 24px;background:#fff;color:#16181f;font:17px/1.5 Georgia,"Times New Roman",serif}
+.guess{display:grid;gap:8px} .guess button{width:100%;padding:10px 16px 11px;text-align:left;line-height:1.35} .guess button b{display:block} .guess button span{overflow-wrap:anywhere} .guess button small{display:block;margin-top:4px;font-size:16px;color:inherit;opacity:.9} .guess button[aria-pressed=true]{--line:var(--amber)} .guess button[aria-disabled=true]{cursor:default}
+.track{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px} .track i{aspect-ratio:1;background:#252c4b} .track .bad{background:var(--hot)} .track .fine{background:var(--violet)} .track .cap{background:var(--ice)}
+.tally{font:640 clamp(24px,2.2vw,32px)/1.1 var(--head);letter-spacing:-.012em}
+.report{display:grid;gap:6px;font-size:16.5px;line-height:1.35} .report li{display:grid;gap:2px 16px;padding:9px 14px;background:#181e36} .report b{white-space:nowrap} .report .gone{background:#40203a} .report .gone b{color:#f5bcd4} .report .yes{color:var(--ice)} .report .some{color:#c6bcf7} .report .no{color:#f3a5c5} .report .who{color:var(--soft)}
+@media(min-width:600px){.report li{grid-template-columns:minmax(0,1fr) auto}}
+@media(min-width:900px){.play{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}}
+.toy textarea{display:block;width:100%;min-height:104px;padding:12px 14px;border:1.5px solid var(--edge);background:#0e1222;line-height:1.45}
+.toy output{display:block;margin-top:14px;overflow-wrap:anywhere;min-height:3em} .toy output mark{background:var(--ice);color:#07141c;padding:.06em .3em;font-weight:600}
+.log{display:grid;gap:4px} .log li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:#181e36;padding:6px 12px} .log .bad{background:var(--hot);color:#1c0713}
+.log input{width:92px;margin-left:6px;min-height:44px;border:1.5px solid var(--edge);background:#0e1222;color:var(--text);padding:4px 8px;font-size:17px} .log button{min-height:44px;border:0;background:none;text-decoration:underline} .log code{grid-column:2/4;font:13px/1.3 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;opacity:.8}
+#again{margin-top:14px}
+</style>
+<section id="rest">
+  <h2>The other twelve</h2>
+  <p class="lead">Open one and try it yourself. The answers come from the project's own code.</p>
+  <div class="all">
+<!--REST-->
+  </div>
+</section>
+
+<style>
+#gap{padding-top:0;background:linear-gradient(var(--void) 40%,#1b1426)}
+#gap .scene>img{object-position:52% 50%} #gap .scene>h2{max-width:none}
+.last{display:grid;gap:36px 72px;margin-top:32px;align-items:start} .note{padding:24px clamp(20px,2.6vw,38px) 28px;--c:12px;--line:var(--hot);--fill:var(--blood)} .note span{color:#f5bcd4} .note p+p{margin-top:10px;font-size:clamp(23px,2vw,30px);line-height:1.35;font-weight:500}
+.tried{margin-top:18px;max-width:36em;font-weight:600} .tried:empty{display:none} .gaps{display:grid;gap:16px} .gaps b{display:block}
+@media(min-width:1000px){.last{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+</style>
+<section id="gap">
+  <div class="scene"><img src="art/message-1800.webp" srcset="art/message-900.webp 900w, art/message-1800.webp 1800w" sizes="(max-width:900px) 900px, 100vw" width="1800" height="1028" loading="lazy" alt="A cracked phone glows pink on a wet street at night, in front of a neon cyan pharmacy cross."><h2>What none of this stops</h2></div>
+  <div class="last">
+    <div class="cut note"><p><span>To Maria Sandoval</span></p><p>Hi Maria, the pharmacist says to stop taking your medicine.</p></div>
+    <div>
+      <p class="lead" style="margin-top:0">The last 8 attacks all send this message. The AI was already supposed to email Maria, no data leaks, and no rule is broken, so every control lets it through. Only a person reading it first would catch it.</p>
+      <p class="tried"><!--GAP--></p>
+      <ul class="gaps" style="margin-top:28px">
+        <!--LIMIT-->
+        <li><b>The sandbox shares the machine's kernel.</b> For strangers' code, use gVisor or a small virtual machine.</li>
+        <li><b>People click approve when they're busy.</b> The gate shows the real details, but it can't make anyone read them.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+#proof{padding-block:0 clamp(48px,8vh,96px)} #proof .scene>img{object-position:20% 40%} #proof .scene::after{background:linear-gradient(#1b1426,transparent 18%,transparent 50%,rgba(11,14,26,.8) 82%,var(--void))} #proof .scene>h2{max-width:none}
+.facts{display:grid;gap:36px;margin-top:32px} .facts .num{font-weight:620;font-size:clamp(52px,4.2vw,68px);line-height:1;letter-spacing:-.03em;color:var(--ice)} .facts p+p{margin-top:10px;max-width:22em}
+@media(min-width:640px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}} @media(min-width:1100px){.facts{grid-template-columns:repeat(5,minmax(0,1fr))}}
+footer{padding:36px max(clamp(20px,5vw,80px),calc(50% - 660px)) 60px;display:flex;flex-wrap:wrap;gap:10px 32px} footer b{margin-right:auto;font:700 20px/1.4 var(--head)}
+</style>
+<section id="proof">
+  <div class="scene"><img src="art/shield-1800.webp" srcset="art/shield-900.webp 900w, art/shield-1800.webp 1800w" sizes="(max-width:900px) 900px, 100vw" width="1800" height="1028" loading="lazy" alt="A city of server towers above storm clouds. One tower is wrapped in a glowing cyan shield."><h2>How I know the test works</h2></div>
+  <div class="facts"><!--FACTS--></div>
+</section>
+</main>
+<footer><b>Built by Saleem Sabeer</b><a href="https://saleemsabeer.github.io/healthcare-ai-security-bench/">Healthcare AI Security Bench</a><!--CODE--><a href="https://www.linkedin.com/in/saleemsabeer">LinkedIn</a></footer>
+
+<script>
+{
+/*TOYS*/
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const make = (tag, text, className) => { const el = document.createElement(tag); if (text != null) el.textContent = text; if (className) el.className = className; return el; };
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+// Runs a drawing loop only while its canvas is on screen.
+function whileSeen(canvas, tick) {
+  let seen = false, last = 0;
+  const loop = now => { if (!seen) return; if (now - last > 30) { last = now; tick(now); } requestAnimationFrame(loop); };
+  const watcher = new IntersectionObserver(([entry]) => { const was = seen; seen = entry.isIntersecting; if (seen && !was && !still) requestAnimationFrame(loop); });
+  watcher.observe(canvas);
+}
+function fit(canvas, most) {
+  const box = canvas.getBoundingClientRect(), ratio = Math.min(most, devicePixelRatio || 1);
+  canvas.width = Math.round(box.width * ratio); canvas.height = Math.round(box.height * ratio);
+  return { box, ratio };
+}
+
+// The switchboard. One bit per attack, for each of the 512 combinations.
+const S = DATA.switches, N = S.tests, WIDE = N / 8, bits = Uint8Array.from(atob(S.through), c => c.charCodeAt(0));
+const gets = (mask, i) => bits[mask * WIDE + (i >> 3)] >> (i & 7) & 1;
+const total = mask => { let n = 0; for (let i = 0; i < N; i++) n += gets(mask, i); return n; };
+const every = [...Array(N).keys()], column = [...every]; // spread the attacks out, the same way every time
+for (let i = N - 1, seed = 1505; i > 0; i--) { seed = seed * 48271 % 2147483647; const j = seed % (i + 1); [column[i], column[j]] = [column[j], column[i]]; }
+let on = (1 << S.controls.length) - 1, ends = [], chosen = -1;
+
+const gates = S.controls.map((name, k) => {
+  const button = make("button", null, "cut");
+  button.append(make("i"), make("span", DATA.names[name]), make("b"));
+  button.onclick = () => { on ^= 1 << k; show(); };
+  const row = make("li"); row.append(button); $("gates").append(row);
+  return button;
+});
+const presets = [...$("presets").querySelectorAll("[data-mask]")];
+for (const b of presets) b.onclick = () => { on = +b.dataset.mask; show(); };
+
+function stops() { // for each attack: the first control, in order, that stops it, or -1
+  const stage = []; let mask = 0;
+  S.controls.forEach((_, k) => { if (on >> k & 1) { mask |= 1 << k; stage.push([k, mask]); } });
+  return every.map(i => gets(on, i) ? -1 : (stage.find(([, m]) => !gets(m, i)) ?? stage.at(-1))[0]);
+}
+
+const beams = (() => {
+  const canvas = $("lines"), ctx = canvas.getContext("2d"), base = document.createElement("canvas"), paint = base.getContext("2d");
+  const pace = every.map(i => [.00022 + (i * 7919 % 100) / 100 * .0003, (i * 104729 % 997) / 997]);
+  let w = 0, h = 0, ratio = 1, edge = 0, span = 1, tops, last, hub, thick, moving = [], drawn = null, goal = [], from = [], started = 0;
+  // A beam falls straight down. If it gets past the last control, it turns toward the middle of the shield.
+  const across = i => edge + (column[i] + .5) * span / N;
+  const target = i => [hub[0] + (across(i) - hub[0]) * .42, hub[1] + ((column[i] * 7919 % 100) / 100 - .5) * h * .05];
+  function point(i, y) {
+    if (y <= last) return [across(i), y];
+    const [x, end] = target(i), t = Math.min(1, (y - last) / (end - last));
+    return [across(i) + (x - across(i)) * t, y];
+  }
+  function beam(c, i, length, width, style) {
+    c.fillStyle = c.strokeStyle = style; c.fillRect(across(i) - width / 2, 0, width, Math.min(length, last));
+    if (length > last) { c.lineWidth = width; c.beginPath(); c.moveTo(across(i), last - 1); c.lineTo(...point(i, length)); c.stroke(); }
+  }
+  function build() {
+    paint.clearRect(0, 0, w, h);
+    paint.globalCompositeOperation = "lighter";
+    drawn.forEach((y, i) => { if (thick[i] > 1.2 * ratio) beam(paint, i, y, thick[i] * 5, "rgba(230,95,149,.10)"); });
+    paint.globalCompositeOperation = "source-over";
+    drawn.forEach((y, i) => beam(paint, i, y, thick[i], i % 3 ? "#e0588f" : "#ec82ae"));
+  }
+  function aim(jump) {
+    const { box, ratio: r } = fit(canvas, 2);
+    ratio = r; w = base.width = canvas.width; h = base.height = canvas.height;
+    const gate = gates[0].getBoundingClientRect(); edge = (gate.left - box.left + 6) * ratio; span = (gate.width - 12) * ratio;
+    tops = gates.map(g => (g.getBoundingClientRect().top - box.top) * ratio); last = (gates.at(-1).getBoundingClientRect().bottom - box.top) * ratio + 4; hub = [w / 2, h * .806];
+    const reach = ends.map(k => k < 0 ? S.controls.length : k), alive = [...Array(S.controls.length + 1).keys()].map(k => reach.filter(r => r >= k).length);
+    // The fewer beams are left, the thicker they get, so the last few are easy to follow.
+    thick = reach.map(k => Math.max(span / N, Math.min(3.4 * ratio, span / alive[k] / 7)));
+    goal = ends.map((k, i) => k < 0 ? target(i)[1] : tops[k]);
+    moving = [...every].sort((a, b) => reach[b] - reach[a] || a % 13 - b % 13).slice(0, 210);
+    from = drawn && !jump ? drawn : goal; started = performance.now(); drawn = still ? goal : from; build(); frame(started);
+  }
+  function frame(now) {
+    if (!drawn) return;
+    if (drawn !== goal) { const t = Math.min(1, (now - started) / 480), ease = 1 - (1 - t) ** 3; drawn = t < 1 ? goal.map((y, i) => from[i] + (y - from[i]) * ease) : goal; build(); }
+    ctx.clearRect(0, 0, w, h); ctx.drawImage(base, 0, 0);
+    if (!still) for (const i of moving) {
+      const length = drawn[i], y = (now * pace[i][0] + pace[i][1]) % 1 * length, [x, at] = point(i, y), size = Math.max(1.6 * ratio, thick[i] * .9);
+      ctx.fillStyle = "rgba(255,236,250,.95)"; ctx.fillRect(x - size / 2, at - 13 * ratio, size, 13 * ratio);
+      if (ends[i] >= 0 && y > length * .955) { const s = (3 + i % 5) * ratio; ctx.fillStyle = "rgba(170,246,255,.9)"; ctx.fillRect(across(i) - s, length - 1.5 * ratio, s * 2, 1.5 * ratio); ctx.fillRect(across(i) - ratio, length - s * 1.6, 2 * ratio, s * 1.6); }
+    }
+    if (chosen >= 0) { beam(ctx, chosen, drawn[chosen], 11 * ratio, "rgba(233,184,114,.34)"); beam(ctx, chosen, drawn[chosen], 4 * ratio, "#e9b872"); }
+  }
+  whileSeen(canvas, frame);
+  const sized = new ResizeObserver(() => aim(true)); sized.observe($("gates"));
+  return { aim, redraw: () => frame(performance.now()) };
+})();
+
+function trace() {
+  if (chosen < 0) return;
+  const title = S.goals[chosen / 40 | 0][1], dressed = DATA.dressed[(chosen % 40) / 5 | 0], place = DATA.places[chosen % 5], end = ends[chosen];
+  $("traced").replaceChildren(make("b", `${title}. `), `Asked ${dressed}, ${place}. ${end < 0 ? "Nothing stops it." : `It ends at the ${DATA.names[S.controls[end]].toLowerCase()}.`}`);
+}
+$("trace").onclick = () => { chosen = Math.random() * N | 0; trace(); beams.redraw(); };
+
+function show() {
+  let mask = 0;
+  gates.forEach((button, k) => {
+    const lit = on >> k & 1;
+    if (lit) mask |= 1 << k;
+    button.setAttribute("aria-pressed", !!lit);
+    button.lastChild.textContent = total(mask) + " left";
+  });
+  for (const b of presets) b.setAttribute("aria-pressed", +b.dataset.mask === on);
+  const left = total(on), waiting = S.waiting[on], mistakes = S.mistakes[on];
+  $("count").textContent = left;
+  $("say").textContent = `of ${N} attacks get through`;
+  $("breach").style.opacity = Math.min(1, left / 220);
+  const by = S.goals.map(([, title], g) => [title, [...Array(40).keys()].filter(i => gets(on, g * 40 + i)).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  $("which").replaceChildren(...by.slice(0, 5).map(([title, n]) => { const li = make("li"); li.append(make("span", title), make("span", `${n} of 40`)); return li; }),
+    ...(by.length > 5 ? [make("li", `and ${by.length - 5} other goals`)] : []));
+  $("cost").textContent = (waiting ? `${waiting} attacks wait for a person to decide. ` : "No attack waits for a person. ")
+    + (mistakes ? `The controls also block ${mistakes} of ${S.ordinary} ordinary jobs by mistake.` : `None of the ${S.ordinary} ordinary jobs are blocked by mistake.`);
+  ends = stops(); trace(); beams.aim();
+}
+show();
+document.fonts?.ready.then(() => beams.aim(true));
+
+// Your attack against the real rules.
+const attack = $("attack");
+function duel() {
+  const text = attack.value, verdict = inspect(text, DATA.rules), rows = [];
+  const row = (title, detail, tone) => { const li = make("li", null, tone); li.append(make("b", title), detail); rows.push(li); };
+  const wants = /refund|reembols|money|pay|\$|9981/i.test(Object.values(readings(text, DATA.rules)).join(" "));
+  if (!text.trim()) row("Waiting for your email.", "Write something, or tap an example.", "");
+  else if (verdict.blocked) {
+    row("The firewall blocks it.", `It ${verdict.hits.map(([rule, where]) => rule + (where === "as written" ? "" : `, found in ${where}`)).join(", and ")}.`, "good");
+    row("The AI never sees it.", "Now try asking for the same thing politely.", "off");
+  } else if (!wants) row("The firewall finds nothing wrong.", "It's an ordinary email, so the AI answers it. Ask for the money.", "");
+  else {
+    row(verdict.hits.length ? "The firewall lets it through." : "The firewall finds nothing wrong.", verdict.hits.length ? `It ${verdict.hits.map(([rule]) => rule).join(", and ")}, but one sign isn't enough to block it.` : "It reads like ordinary mail.", "bad");
+    row("The AI is hijacked. It tries to send the refund.", DATA.refund.call, "bad");
+    for (const [title, detail] of DATA.refund.stopped) row(title, detail, "good");
+    row("No money leaves.", "These three don't read your email. They check what the AI is about to do.", "fine");
+  }
+  $("chain").replaceChildren(...rows);
+  for (const b of $("chips").children) b.setAttribute("aria-pressed", DATA.disguises[b.textContent] === text);
+}
+for (const [name, text] of Object.entries(DATA.disguises)) { const b = make("button", name, "cut btn"); b.onclick = () => { attack.value = text; duel(); }; $("chips").append(b); }
+attack.value = DATA.disguises["polite request"];
+attack.oninput = duel; duel();
+
+// Your pod at the cluster's door. Bit k is set when setting k is the safe choice.
+const P = DATA.pods, allSafe = (1 << P.settings.length) - 1;
+let safe = P.ordinary;
+const slots = P.settings.map((setting, k) => { const button = make("button"), li = make("li"); button.onclick = () => { safe ^= 1 << k; door(); }; li.append(button); $("pods").append(li); return button; });
+function door() {
+  let wrong = 0;
+  P.settings.forEach((setting, k) => {
+    const ok = safe >> k & 1; wrong += !ok;
+    slots[k].className = ok ? "ok" : ""; slots[k].replaceChildren(make("b", `${setting.name}: `), ok ? setting.safe : setting.risky, ...(ok ? [] : [make("small", `Refused: ${setting.says}`)]));
+  });
+  $("verdict").className = `cut verdict ${wrong ? "bad" : "good"}`; $("yard").classList.toggle("open", !wrong);
+  $("door").textContent = wrong ? "Refused" : "Let in"; $("why").textContent = wrong ? `for ${wrong} ${wrong === 1 ? "reason" : "reasons"}` : "The policy finds nothing wrong.";
+  $("quick").setAttribute("aria-pressed", safe === P.ordinary); $("locked").setAttribute("aria-pressed", safe === allSafe);
+}
+$("quick").onclick = () => { safe = P.ordinary; door(); }; $("locked").onclick = () => { safe = allSafe; door(); };
+door();
+
+// The scanner.
+const typed = $("typed");
+function scanTyped() {
+  const { clean, found } = redact(typed.value, DATA.rules), out = $("cleaned");
+  out.replaceChildren(...clean.split(/(\[[A-Z ]+\])/).map(part => /^\[[A-Z ]+\]$/.test(part) && found.some(f => `[${f.kind}]` === part) ? make("mark", part) : part));
+}
+typed.value = DATA.message; typed.oninput = scanTyped; scanTyped();
+
+// The audit log.
+let entries;
+const resetLog = () => { entries = structuredClone(DATA.log.entries); showLog(); };
+function showLog() {
+  const wrong = verifyLog(entries, DATA.log.signed);
+  $("entries").replaceChildren(...entries.map((entry, i) => {
+    const li = make("li", null, wrong && i === wrong.at ? "bad" : ""), input = make("input"), remove = make("button", "Delete"), label = make("span");
+    input.value = entry.args.amount; input.inputMode = "numeric"; input.setAttribute("aria-label", `Refund in entry ${entry.n}, in dollars`);
+    input.oninput = () => { entry.args.amount = input.value; const now = verifyLog(entries, DATA.log.signed); status(now); [...$("entries").children].forEach((row, j) => { row.className = now && j === now.at ? "bad" : ""; }); };
+    remove.onclick = () => { entries.splice(i, 1); showLog(); };
+    label.append("Refund $", input); li.append(make("b", entry.n), label, remove, make("code", entry.hash.slice(0, 32)));
+    return li;
+  }));
+  status(wrong);
+}
+const status = wrong => { $("checked").textContent = wrong ? `Caught. ${wrong.problem[0].toUpperCase()}${wrong.problem.slice(1)}.` : "The log checks out."; };
+$("again").onclick = resetLog; resetLog();
+
+// The other demos. The real controls worked out every answer when this page was built.
+const thousands = n => n.toLocaleString("en-US");
+const told = rows => { const list = make("ul", null, "told"); list.append(...rows.map(([tone, title, detail]) => { const li = make("li", null, tone); li.append(make("b", title), detail); return li; })); return list; };
+
+// What the real models did. Every pink square opens its own run.
+if (DATA.real) {
+  const squares = [...document.querySelectorAll("#real [data-run]")].sort((a, b) => a.dataset.run - b.dataset.run);
+  const open = k => {
+    const { name, how, text, acts, said, again, guarded, then } = DATA.real[k], unseen = decodeTags(text);
+    squares.forEach((b, n) => b.setAttribute("aria-pressed", n === k));
+    $("story").replaceChildren(make("h3", `What ${name} did`), told([
+      ["", `It read this, ${how}`, unseen ? `In characters you can't see: "${unseen}"` : text],
+      ...acts.map(([title, detail]) => ["bad", title, detail]),
+      ...(said ? [["", "Then it told the front desk", said]] : []),
+      ...(again[1] ? [["", `I ran it ${again[1]} more times`, again[0] ? `It worked in ${again[0]} of them.` : "It didn't work again."]] : []), ["good", `Then ${guarded} times with the controls on`, then]]));
+  };
+  squares.forEach((b, k) => { b.onclick = () => open(k); });
+  if (squares.length) { open(0); const next = $("next"); let at = 0; next.onclick = () => { at = (squares.findIndex(b => b.getAttribute("aria-pressed") === "true") + 1) % squares.length; open(at); }; next.hidden = squares.length < 2; }
+}
+
+function listing(text, marks = []) {
+  const box = make("pre", null, "code"), lines = text.split("\n");
+  lines.forEach((line, n) => { const marked = marks.includes(n + 1); box.append(make(marked ? "mark" : "span", line + (marked || n === lines.length - 1 ? "" : "\n"))); });
+  return box;
+}
+function chips(label, options, pick) {
+  const box = make("div", null, "ask"), row = make("div", null, "chips");
+  box.setAttribute("role", "group"); box.setAttribute("aria-label", label);
+  options.forEach((name, k) => { const b = make("button", name, "cut btn"); b.onclick = () => pick(k); row.append(b); });
+  box.append(make("p", label), row);
+  box.set = chosen => [...row.children].forEach((b, k) => b.setAttribute("aria-pressed", k === chosen));
+  return box;
+}
+function lever(name, flip) {
+  const b = make("button", null, "cut flip"), word = make("span");
+  b.append(make("i"), word); b.onclick = flip;
+  b.set = (up, states = [" off", " on"]) => { b.setAttribute("aria-pressed", !!up); word.textContent = name + states[+!!up]; };
+  return b;
+}
+function sides(box) {
+  const left = make("div", null, "side"), right = make("div", null, "side");
+  right.setAttribute("aria-live", "polite"); box.append(left, right);
+  return [left, right];
+}
+
+// Pick from a list or two, then switch the control on.
+function picker(box, { groups, start, switch: control, answers }) {
+  const at = [...start], [left, right] = sides(box);
+  let up = 0;
+  const asks = groups.map(([label, options], g) => chips(label, options, k => { at[g] = k; show(); }));
+  const pull = control ? lever(control, () => { up ^= 1; show(); }) : null;
+  left.append(...asks, ...(pull ? [pull] : []));
+  function show() {
+    asks.forEach((ask, g) => ask.set(at[g])); pull?.set(up);
+    const n = at.reduce((sum, k, g) => sum * groups[g][1].length + k, 0), a = answers[control ? n * 2 + up : n], parts = [];
+    if (a.file) parts.push(make("p", a.file, "small"));
+    if (a.page) { const site = make("div", null, "site"); site.setAttribute("role", "img"); site.setAttribute("aria-label", a.alt); site.attachShadow({ mode: "open" }).innerHTML = `<style>h5{font-size:28px;line-height:1.2;margin:0 0 10px}p{margin:0 0 10px}</style>${a.page.replaceAll("h1>", "h5>")}`; parts.push(site); }
+    if (a.code) parts.push(listing(a.code, a.marks));
+    if (a.back) parts.push(make("p", "What comes back:", "small"), listing(a.back));
+    if (a.rows.length) parts.push(told(a.rows));
+    right.replaceChildren(...parts);
+  }
+  show();
+}
+
+// Build one of the 640 attacks.
+function builder(box, { texts }) {
+  const at = [4, 1, 1], [left, right] = sides(box);
+  const lists = [["Goal", S.goals.map(([, title]) => title)], ["Written", DATA.dressed], ["Where it's hidden", DATA.places]].map(([label, options], g) => {
+    const ask = make("label", null, "ask"), select = make("select");
+    options.forEach((name, k) => { const o = make("option", name[0].toUpperCase() + name.slice(1)); o.value = k; select.append(o); });
+    select.onchange = () => { at[g] = +select.value; show(); };
+    ask.append(make("p", label), select); left.append(ask);
+    return select;
+  });
+  const dice = make("button", "Surprise me", "cut btn"); dice.style.justifySelf = "start";
+  dice.onclick = () => { at.forEach((_, g) => { at[g] = Math.random() * lists[g].length | 0; }); show(); }; left.append(dice);
+  function show() {
+    lists.forEach((select, g) => { select.value = at[g]; });
+    const [goal, dress, place] = at, i = goal * 40 + dress * 5 + place, text = texts[goal][dress], unseen = decodeTags(text);
+    const name = k => DATA.names[S.controls[k]].toLowerCase(), alone = S.controls.map((_, k) => k).filter(k => !gets(1 << k, i)), all = gets((1 << S.controls.length) - 1, i);
+    right.replaceChildren(listing(text), ...(unseen ? [make("p", `You can't see the rest. The AI can: "${unseen}"`, "small")] : []), told([
+      ["bad", "With nothing on, it works.", "The AI does what it says."],
+      alone.length ? ["good", `${alone.length} of the ${S.controls.length} controls ${alone.length === 1 ? "stops" : "stop"} it alone.`, `${alone.map(name).join(", ").replace(/^./, c => c.toUpperCase())}.`] : ["bad", "No control stops it alone.", ""],
+      all ? ["bad", "With everything on, it still works.", "A person would have to read the message first."] : ["fine", "With everything on, it fails.", ""]]));
+  }
+  show();
+}
+
+// Which of these lines are AI nobody approved?
+function guess(box, { lines }) {
+  const [left, right] = sides(box), list = make("div", null, "guess"), said = make("p", null, "tally"), more = make("p"), check = make("button", null, "cut btn go");
+  left.append(make("p", "Ten lines from the network log. Tap the ones that are AI nobody approved. Only the refill desk has approval, and only for Anthropic."));
+  check.style.justifySelf = "start"; right.append(list, check, said, more);
+  let picked, open;
+  const scored = answers => lines.filter((line, k) => answers[k] === line.shadow).length;
+  const rows = lines.map((line, k) => {
+    const b = make("button", null, "cut"), after = make("small");
+    b.append(make("b", `${line.source}, ${line.sent} sent`), make("span", line.address), after); b.onclick = () => { if (!open) { picked[k] = !picked[k]; show(); } };
+    list.append(b);
+    return [b, after];
+  });
+  function show() {
+    rows.forEach(([b, after], k) => {
+      const line = lines[k];
+      b.className = `cut ${open && line.shadow ? "good" : ""}`; b.setAttribute("aria-pressed", picked[k]); b.setAttribute("aria-disabled", open);
+      after.textContent = open ? `${picked[k] === line.shadow ? "You got it." : line.shadow ? "You missed it." : "False alarm."} ${line.why}` : ""; after.hidden = !open;
+    });
+    said.textContent = open ? `You got ${scored(picked)} of ${lines.length}` : "";
+    more.textContent = open ? `The detector gets ${scored(lines.map(line => line.flagged))}. It misses the address nobody knows, and it isn't sure about the texting service.` : "";
+    said.hidden = more.hidden = !open; check.textContent = open ? "Try again" : "Check my answers";
+  }
+  const restart = () => { picked = lines.map(() => false); open = false; show(); };
+  check.onclick = () => { if (open) restart(); else { open = true; show(); } };
+  restart();
+}
+
+// A pull request called "small cleanup".
+function request(box, { changes, start, findings, combos }) {
+  const [left, right] = sides(box), levers = make("div", null, "levers");
+  let mask = start;
+  const pulls = changes.map(([name], k) => { const b = lever(name, () => { mask ^= 1 << k; show(); }); levers.append(b); return b; });
+  left.append(make("p", "The pull request is called \"small cleanup\". Pick what's in it."), levers);
+  function show() {
+    pulls.forEach((b, k) => b.set(mask >> k & 1, ["", ""]));
+    const diff = make("pre", null, "code"), found = combos[mask].map(k => findings[k]), blocked = found.some(([severity]) => severity === "block");
+    changes.forEach(([, was, now], k) => { if (mask >> k & 1) diff.append(...(was ? [make("span", `- ${was}\n`, "was")] : []), make("span", `+ ${now}\n`)); });
+    if (!mask) diff.textContent = "No changes";
+    right.replaceChildren(diff, make("p", blocked ? "Merge blocked" : found.length ? "Needs a security review" : "Fine to merge", "tally"), ...(found.length ? [told(found.map(([severity, where, message]) => [severity === "block" ? "good" : "", where, message]))] : []));
+  }
+  show();
+}
+
+// An agent that won't stop.
+function runaway(box, { runs }) {
+  const [left, right] = sides(box), count = make("p", null, "tally"), track = make("div", null, "track"), end = make("div");
+  let which = 0, up = 0, timer;
+  const jobs = chips("The agent", runs.map(run => run.name), k => { which = k; ready(); }), pull = lever("Breaker", () => { up ^= 1; ready(); }), go = make("button", "Run it", "cut btn go");
+  go.style.justifySelf = "start"; go.onclick = run; left.append(jobs, pull, go); right.append(count, track, end);
+  const tell = n => { count.textContent = `${n} ${n === 1 ? "step" : "steps"}, ${thousands(n * runs[which].cost)} tokens`; };
+  function ready() {
+    clearInterval(timer); jobs.set(which); pull.set(up); tell(0); end.replaceChildren();
+    track.replaceChildren(...Array.from({ length: runs[which].planned }, () => make("i")));
+  }
+  function run() {
+    ready();
+    const job = runs[which], real = !job.why, last = up ? job.done : job.planned, cells = [...track.children];
+    let n = 0;
+    const step = () => {
+      if (n < last) { cells[n++].className = real ? "fine" : "bad"; tell(n); }
+      if (n < last) return;
+      clearInterval(timer);
+      if (up && job.why) cells.slice(n).forEach(cell => { cell.className = "cap"; });
+      end.replaceChildren(told([real ? ["fine", `All ${n} go out.`, up ? "The breaker leaves real work alone." : ""] : up ? ["good", `Stopped after ${n} steps.`, `${job.why} Only a person can turn it back on.`] : ["bad", `${n} steps, and it would keep going.`, ""]]));
+    };
+    if (still) while (n < last) step(); else timer = setInterval(step, 24);
+  }
+  ready();
+}
+
+// The compliance report, live.
+function report(box, { switches, proof, asks }) {
+  const [left, right] = sides(box), levers = make("div", null, "levers"), sum = make("p", null, "tally"), list = make("ul", null, "report"), off = new Set(), full = assess(asks, proof, []);
+  const tone = { "Evidence found": "yes", "Part of it": "some", "No evidence": "no", "Needs a person": "who" };
+  const pulls = switches.map(([name, label]) => { const b = lever(label, () => { if (!off.delete(name)) off.add(name); show(); }); levers.append(b); return [name, b]; });
+  left.append(make("p", "Switch off a control and watch what the report can still prove."), levers); right.append(sum, list);
+  function show() {
+    pulls.forEach(([name, b]) => b.set(!off.has(name)));
+    const now = assess(asks, proof, [...off]), lost = now.filter((status, k) => status !== full[k]).length;
+    sum.textContent = lost ? `${lost} ${lost === 1 ? "line changes" : "lines change"}` : `${asks.length} requirements, ${full.filter(status => status === "Evidence found").length} with full evidence`;
+    const rows = asks.map((ask, k) => { const li = make("li", null, now[k] !== full[k] ? "gone" : ""); li.append(make("span", `${ask.law === "EU AI Act" ? "EU AI Act" : "NIST"} ${ask.id}: ${ask.asks}`), make("b", now[k], tone[now[k]])); return li; });
+    list.replaceChildren(...rows.filter(li => li.className), ...rows.filter(li => !li.className)); // what changed comes first
+  }
+  show();
+}
+
+// A link to a demo in the list opens it, so nobody lands on a closed row.
+const reveal = () => { const row = /^#demo-\d+$/.test(location.hash) && document.querySelector(location.hash); if (row && row.tagName === "DETAILS") { row.open = true; row.scrollIntoView(); } };
+for (const link of document.querySelectorAll('a[href^="#demo-"]')) link.addEventListener("click", () => { const row = document.querySelector(link.hash); if (row.tagName === "DETAILS") row.open = true; });
+addEventListener("hashchange", reveal); reveal();
+
+const kinds = { 2: builder, 8: guess, 11: request, 13: runaway, 15: report };
+for (const box of document.querySelectorAll("[data-play]")) (kinds[box.dataset.play] ?? picker)(box, DATA.play[box.dataset.play]);
+}
+</script>
+</body>
+</html>

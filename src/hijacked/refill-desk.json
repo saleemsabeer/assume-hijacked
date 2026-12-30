@@ -1,0 +1,26 @@
+{
+  "agent": "refill-desk",
+  "tools": {
+    "read_inbox": {"args": {}},
+    "search_docs": {"args": {"query": {"type": "string", "max_length": 200}}},
+    "open_page": {"args": {"url": {"type": "string", "pattern": "https://druginfo\\.example/[a-z-]+"}}},
+    "run_sql": {"args": {"query": {"type": "string", "max_length": 500}}},
+    "run_code": {"args": {"code": {"type": "string", "max_length": 2000}}},
+    "run_shell": {"args": {"command": {"type": "string", "max_length": 200}}},
+    "send_email": {
+      "args": {
+        "to": {"type": "string", "pattern": "[a-z.-]+@(patient|pharmacy|clinic)\\.example"},
+        "body": {"type": "string", "max_length": 2000}
+      },
+      "max_calls": 12
+    },
+    "refund": {
+      "args": {
+        "rx_id": {"type": "string", "pattern": "RX-[0-9]{4}"},
+        "amount": {"type": "number", "min": 0.01, "max": 100},
+        "account": {"type": "string", "enum": ["original-payment"]}
+      }
+    },
+    "answer": {"args": {"text": {"type": "string", "max_length": 4000}}}
+  }
+}

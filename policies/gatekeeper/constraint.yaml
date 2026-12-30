@@ -1,0 +1,16 @@
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: AgentSandbox
+metadata:
+  name: agent-code-must-be-sandboxed
+spec:
+  # Start with "warn", read what it finds, then switch to "deny".
+  enforcementAction: warn
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    labelSelector:
+      matchLabels:
+        runs-agent-code: "true"
+  parameters:
+    runtimeClasses: ["gvisor", "kata"]

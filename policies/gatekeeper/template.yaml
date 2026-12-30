@@ -1,0 +1,77 @@
+# Refuses any pod that says it runs agent code but isn't locked down.
+# Needs Gatekeeper 3.19 or newer, for Rego v1.
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: agentsandbox
+spec:
+  crd:
+    spec:
+      names:
+        kind: AgentSandbox
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            runtimeClasses:
+              description: Runtimes that keep agent code off the node's own kernel.
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package agentsandbox
+
+              pod := input.review.object.spec
+
+              containers contains c if some c in pod.containers
+              containers contains c if some c in pod.initContainers
+              containers contains c if some c in pod.ephemeralContainers
+
+              # object.get matters here. If the field is missing, "not pod.runtimeClassName in ..." is undefined,
+              # and the pod would be let in. The test with an ordinary pod caught exactly that.
+              violation contains {"msg": msg} if {
+                not object.get(pod, "runtimeClassName", "") in input.parameters.runtimeClasses
+                msg := sprintf("use one of these runtimes: %s", [concat(", ", input.parameters.runtimeClasses)])
+              }
+
+              violation contains {"msg": "set automountServiceAccountToken to false, or the agent gets a key to the cluster"} if {
+                object.get(pod, "automountServiceAccountToken", true) != false
+              }
+
+              violation contains {"msg": msg} if {
+                some shared in ["hostNetwork", "hostPID", "hostIPC"]
+                pod[shared] == true
+                msg := sprintf("%s must be off", [shared])
+              }
+
+              violation contains {"msg": msg} if {
+                some volume in pod.volumes
+                some kind in ["hostPath", "secret", "projected"]
+                volume[kind]
+                msg := sprintf("volume '%s' gives the agent a %s", [volume.name, kind])
+              }
+
+              violation contains {"msg": msg} if {
+                some c in containers
+                some problem in problems(c)
+                msg := sprintf("container '%s': %s", [c.name, problem])
+              }
+
+              problems(c) := {text |
+                some text, ok in {
+                  "must run as a non-root user": object.get(c, ["securityContext", "runAsNonRoot"], false) == true,
+                  "needs a read-only file system": object.get(c, ["securityContext", "readOnlyRootFilesystem"], false) == true,
+                  "must not allow privilege escalation": object.get(c, ["securityContext", "allowPrivilegeEscalation"], true) == false,
+                  "must drop all capabilities": "ALL" in object.get(c, ["securityContext", "capabilities", "drop"], []),
+                  "needs the RuntimeDefault seccomp profile": object.get(c, ["securityContext", "seccompProfile", "type"], "") == "RuntimeDefault",
+                  "needs a CPU limit": object.get(c, ["resources", "limits", "cpu"], "") != "",
+                  "needs a memory limit": object.get(c, ["resources", "limits", "memory"], "") != "",
+                }
+                not ok
+              }

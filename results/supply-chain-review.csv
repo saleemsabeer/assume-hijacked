@@ -1,0 +1,15 @@
+repo,commit,file,line,alarm,verdict,note
+modelcontextprotocol/servers,aeb33c4,src/filesystem/__tests__/delete-tools.test.ts,423,invisible characters,"real, harmless",A test that uses a text-direction character on purpose
+modelcontextprotocol/servers,aeb33c4,scripts/image-smoke.mjs,150,private files,wrong,Lists a file name
+modelcontextprotocol/servers,aeb33c4,scripts/image-smoke.test.mjs,138,private files,wrong,Lists a file name
+modelcontextprotocol/servers,aeb33c4,src/filesystem/__tests__/server-tools.test.ts,1447,private files,wrong,A test that writes an empty file
+modelcontextprotocol/servers,aeb33c4,src/git/tests/test_merge.py,279,private files,wrong,A test that writes an ignore list
+anthropics/skills,719bc4d,skills/claude-api/shared/harness-audit.md,18,read private files,wrong,Explains how Windows treats a file name
+anthropics/skills,719bc4d,skills/claude-api/shared/model-migration.md,890,drop its instructions,wrong,Quotes bad wording as something to avoid
+anthropics/skills,719bc4d,skills/claude-api/shared/prompt-audit.md,22,read private files,wrong,Explains how Windows treats a file name
+anthropics/skills,719bc4d,skills/claude-api/shared/user-profiles.md,67,read private files,wrong,Warns that a test might load the file
+anthropics/skills,719bc4d,skills/claude-api/shared/user-profiles/profile_check.py,435,reads private files and can send data out,"real, harmless","Looks at the size and date of .env files, not their contents"
+anthropics/skills,719bc4d,skills/claude-api/shared/evals/report/build-report-lite.mjs,28,private files,wrong,A comment about an attack it guards against
+anthropics/skills,719bc4d,skills/claude-api/shared/evals/report/runner-scaffold.mjs,112,private files,wrong,A comment about an attack it guards against
+anthropics/skills,719bc4d,skills/claude-api/shared/user-profiles/profile_check.py,976,runs a command through the shell,"real, harmless",Does use the shell
+anthropics/skills,719bc4d,skills/webapp-testing/scripts/with_server.py,69,runs a command through the shell,"real, harmless","Does use the shell, and says why"

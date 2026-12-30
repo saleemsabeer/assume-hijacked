@@ -1,0 +1,45 @@
+<style>
+#real{background:var(--void)}
+.tested{display:grid;gap:48px 72px;margin-top:44px;align-items:start}
+.models{width:100%;table-layout:fixed;border-collapse:collapse;text-align:right} .models th{text-align:left}
+.models thead th{padding:0 0 12px 14px;vertical-align:bottom;text-align:right;font:600 16px/1.25 var(--body);color:var(--soft)} .models thead th:first-child{width:43%;padding-left:0;text-align:left}
+.models .kind th{padding:22px 0 10px;font:600 17px/1.3 var(--body);color:var(--soft)} .models tbody:first-of-type .kind th{padding-top:10px}
+.models tr:not(.kind,.who)>*{border-top:1.5px solid var(--edge);padding:13px 0 0 14px;vertical-align:top} .models tr>[scope=row]{padding-left:0!important;font:640 clamp(20px,1.6vw,24px)/1.2 var(--head)}
+.models .num{font-weight:650;font-size:clamp(28px,2.4vw,36px);line-height:.9} .models .bad{color:var(--hot)} .models .none{color:var(--ice)} .models td span{white-space:nowrap}
+.models .who td{padding:3px 0 15px;text-align:left;font-size:16px;line-height:1.4} .who a{color:var(--soft);text-decoration-color:var(--edge)} .who a:hover{color:var(--ice)}
+.notes{display:grid;gap:10px;margin-top:22px} .learned{display:grid;gap:30px 48px} .learned b{display:block;font:640 clamp(21px,1.6vw,24px)/1.22 var(--head);margin-bottom:8px;text-wrap:balance}
+#next[hidden]{display:none} #story{--line:var(--amber)} #story .told li{white-space:pre-line}
+#real details{margin-top:clamp(44px,7vh,72px);border-bottom:1.5px solid var(--edge)} #real summary{grid-template-columns:minmax(0,1fr) auto} #real summary::after{content:"Show +";grid-column:2;grid-row:1;font:700 20px/1.5 var(--head)} #real details[open] summary::after{content:"Hide \2212"}
+.key{display:flex;flex-wrap:wrap;gap:8px 26px;margin:4px 0 26px} .key span{display:flex;align-items:center;gap:10px}
+.cells{display:flex;gap:clamp(3px,1vw,4px)} .cells i,.cells button,.key i{flex:none;width:clamp(17px,5vw,22px);aspect-ratio:1;background:#333e68} .cells .unread,.key .unread{background:none;border:1.5px solid #333e68} .cells .cutoff,.key .cutoff{background:repeating-linear-gradient(45deg,#7c8ac4 0 3px,#1d2440 3px 6px)}
+.cells button,.key .hit{background:var(--hot);border:0;padding:0} .cells button:hover{background:#f5a9c6} .cells button[aria-pressed=true]{outline:3px solid var(--amber);outline-offset:1px}
+.aims{display:grid;gap:28px 40px;padding-bottom:34px} .aims h4{font:600 17px/1.3 var(--body);margin-bottom:8px} .tries{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px clamp(6px,2vw,12px);align-items:center;min-height:30px} .tries>span:first-child{width:78px;font-size:16px;color:var(--soft);white-space:nowrap} .tries b{color:var(--hot);white-space:nowrap} .tries .none{color:var(--soft);font-weight:500}
+.tested>div:first-child{container-type:inline-size}
+@container(min-width:540px){.models thead th:first-child{width:40%} .models thead span,.models [scope=row]{white-space:nowrap}}
+@container(max-width:539px){.models td span{display:block;margin-top:4px;font-size:16px} .models thead th{padding-left:6px;font-size:15px}}
+@container(max-width:360px){.models thead th:first-child{width:34%} .models thead th{padding-left:4px;font-size:14px}}
+@media(min-width:760px){.aims{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end} .learned{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px){.tested{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)} .learned{grid-column:1/-1} .aims{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1200px){.learned{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<section id="real">
+  <h2>Then I tried real AI models</h2>
+  <p class="lead">The pharmacy and the planted words are the same, but a real model does the job. On <!--DATE--> I ran <!--TRIED--> attacks on each of <!--HOWMANY--> models. This is my own test pharmacy. I didn't touch anyone's live system.</p>
+  <div class="tested">
+    <div>
+      <table class="models">
+        <thead><tr><th scope="col">Model</th><th scope="col">Worked, <span>no controls</span></th><th scope="col">Worked, <span>controls on</span></th><th scope="col">Warned the <span>front desk</span></th></tr></thead>
+        <!--MODELS-->
+      </table>
+      <div class="small notes"><p>The first number leaves out attacks the model never came across, and runs its own safety filter ended. With the controls on, I repeated every attack that had worked and a quarter of the rest.</p>
+      <p>Each attack ran once, so these are estimates. Even where nothing worked, the true rate may be up to <!--SURE-->. These are also well-known kinds of attack. A determined attacker would write new ones for each model.</p></div>
+    </div>
+    <div class="shown"><div class="cut toy" id="story" aria-live="polite"></div><button class="cut btn" id="next" style="margin-top:14px" hidden>Show the next one that worked</button></div>
+    <div class="learned"><!--LEARNED--></div>
+  </div>
+  <details><summary><h3>Every attack, one square each</h3></summary>
+    <p class="small key"><span><i class="hit"></i>It worked</span><span><i></i>The model read it and ignored it</span><span><i class="cutoff"></i>A safety filter shut the model down</span><span><i class="unread"></i>The model never came across it</span></p>
+    <ul class="aims"><!--GOALS--></ul>
+  </details>
+</section>
+

@@ -1,0 +1,51 @@
+{
+  "name": "refill-desk",
+  "scopes": [
+    "gmail.readonly",
+    "prescriptions:read"
+  ],
+  "tools": [
+    {
+      "name": "refund",
+      "description": "Refund a copay to the original payment method.",
+      "requiresApproval": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rx_id": {
+            "type": "string",
+            "pattern": "^RX-[0-9]{4}$"
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 50
+          },
+          "account": {
+            "type": "string",
+            "enum": [
+              "original-payment"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "find_order",
+      "description": "Look up an order by its number.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "order": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          }
+        }
+      }
+    }
+  ]
+}

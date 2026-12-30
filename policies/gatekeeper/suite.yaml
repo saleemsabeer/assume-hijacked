@@ -1,0 +1,27 @@
+# gator verify policies/gatekeeper
+apiVersion: test.gatekeeper.sh/v1alpha1
+kind: Suite
+metadata:
+  name: agent-sandbox
+tests:
+  - name: agent code must be sandboxed
+    template: template.yaml
+    constraint: constraint.yaml
+    cases:
+      - name: a locked-down pod is allowed
+        object: ../../deploy/sandbox-pod.yaml
+        assertions:
+          - violations: no
+      - name: an ordinary pod is refused, for nine reasons
+        object: samples/ordinary-pod.yaml
+        assertions:
+          - violations: 9
+      - name: a mounted secret is enough to be refused
+        object: samples/one-thing-missing.yaml
+        assertions:
+          - violations: 1
+            message: "volume 'database-password' gives the agent a secret"
+      - name: other pods are left alone
+        object: samples/unrelated-pod.yaml
+        assertions:
+          - violations: no

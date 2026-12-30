@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "crm": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "acme-crm-mcp"
+      ]
+    }
+  }
+}

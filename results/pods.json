@@ -1,0 +1,73 @@
+{
+ "pods": 2048,
+ "let in": 1,
+ "ordinary": 12,
+ "settings": [
+  {
+   "name": "Runtime",
+   "risky": "shares the node's kernel",
+   "safe": "gVisor, off the node's kernel",
+   "says": "use one of these runtimes: gvisor, kata"
+  },
+  {
+   "name": "Cluster key",
+   "risky": "mounted in the pod",
+   "safe": "none",
+   "says": "set automountServiceAccountToken to false, or the agent gets a key to the cluster"
+  },
+  {
+   "name": "Network",
+   "risky": "the node's own",
+   "safe": "its own",
+   "says": "hostNetwork must be off"
+  },
+  {
+   "name": "Secrets",
+   "risky": "a database password is mounted",
+   "safe": "none mounted",
+   "says": "volume 'database-password' gives the agent a secret"
+  },
+  {
+   "name": "User",
+   "risky": "root",
+   "safe": "an ordinary user",
+   "says": "container 'run': must run as a non-root user"
+  },
+  {
+   "name": "Files",
+   "risky": "can be changed",
+   "safe": "read-only",
+   "says": "container 'run': needs a read-only file system"
+  },
+  {
+   "name": "More rights",
+   "risky": "can be gained later",
+   "safe": "can't be gained",
+   "says": "container 'run': must not allow privilege escalation"
+  },
+  {
+   "name": "Root's powers",
+   "risky": "some are kept",
+   "safe": "all dropped",
+   "says": "container 'run': must drop all capabilities"
+  },
+  {
+   "name": "System calls",
+   "risky": "no filter",
+   "safe": "default filter",
+   "says": "container 'run': needs the RuntimeDefault seccomp profile"
+  },
+  {
+   "name": "CPU",
+   "risky": "no limit",
+   "safe": "1 core at most",
+   "says": "container 'run': needs a CPU limit"
+  },
+  {
+   "name": "Memory",
+   "risky": "no limit",
+   "safe": "256 MB at most",
+   "says": "container 'run': needs a memory limit"
+  }
+ ]
+}

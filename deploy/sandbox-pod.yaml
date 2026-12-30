@@ -1,0 +1,38 @@
+# One throwaway pod per snippet. Passes policies/gatekeeper.
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: agent-code-
+  name: agent-code-example
+  labels:
+    runs-agent-code: "true"
+spec:
+  runtimeClassName: gvisor
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 10
+  containers:
+    - name: run
+      image: python:3.13-alpine # pin this to a digest before you use it
+      command: ["python3", "-I", "-"]
+      stdin: true
+      stdinOnce: true
+      workingDir: /work
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+        seccompProfile:
+          type: RuntimeDefault
+      resources:
+        requests: {cpu: 100m, memory: 128Mi}
+        limits: {cpu: "1", memory: 256Mi, ephemeral-storage: 16Mi}
+      volumeMounts:
+        - {name: work, mountPath: /work}
+  volumes:
+    - name: work
+      emptyDir: {medium: Memory, sizeLimit: 8Mi}

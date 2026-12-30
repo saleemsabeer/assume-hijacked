@@ -1,0 +1,12 @@
+# How agent code usually gets run in a prototype.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: quick-prototype
+  labels:
+    runs-agent-code: "true"
+spec:
+  containers:
+    - name: run
+      image: python:3.13
+      command: ["python3", "-"]

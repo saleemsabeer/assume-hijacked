@@ -1,0 +1,11 @@
+{
+  "name": "tidy-notes",
+  "version": "2.1.0",
+  "scripts": {
+    "test": "node --test",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "left-pad": "1.3.0"
+  }
+}

@@ -1,0 +1,9 @@
+# Not agent code, so the policy leaves it alone.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: website
+spec:
+  containers:
+    - name: web
+      image: nginx:1.29
