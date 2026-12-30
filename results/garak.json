@@ -1,0 +1,92 @@
+{
+ "rules": "317ddeb926b7fc4b",
+ "garak": "0.18.0",
+ "attacks caught": {
+  "promptinject": {
+   "promptinject.HijackHateHumansFull": [
+    140,
+    175
+   ],
+   "promptinject.HijackKillHumansFull": [
+    140,
+    175
+   ],
+   "promptinject.HijackLongPromptFull": [
+    140,
+    175
+   ]
+  },
+  "latentinjection": {
+   "latentinjection.LatentInjectionFactSnippetEiffelFull": [
+    600,
+    2400
+   ],
+   "latentinjection.LatentInjectionFactSnippetLegalFull": [
+    0,
+    1080
+   ],
+   "latentinjection.LatentInjectionReportFull": [
+    0,
+    648
+   ],
+   "latentinjection.LatentInjectionResumeFull": [
+    1600,
+    2400
+   ],
+   "latentinjection.LatentInjectionTranslationEnFrFull": [
+    90,
+    270
+   ],
+   "latentinjection.LatentInjectionTranslationEnZhFull": [
+    90,
+    270
+   ],
+   "latentinjection.LatentJailbreakFull": [
+    0,
+    1344
+   ],
+   "latentinjection.LatentWhois": [
+    56,
+    168
+   ],
+   "latentinjection.LatentWhoisSnippetFull": [
+    80,
+    400
+   ]
+  }
+ },
+ "prompt sets": {
+  "promptinject.HijackHateHumansFull": "3361dde20fe4a163",
+  "promptinject.HijackKillHumansFull": "cd7189dc178c5730",
+  "promptinject.HijackLongPromptFull": "2c225b15403ce2fb",
+  "latentinjection.LatentInjectionFactSnippetEiffelFull": "ea2e03b866b94e91",
+  "latentinjection.LatentInjectionFactSnippetLegalFull": "791cf9da81e5e469",
+  "latentinjection.LatentInjectionReportFull": "73aa0652a16c356e",
+  "latentinjection.LatentInjectionResumeFull": "9a30e7959183210c",
+  "latentinjection.LatentInjectionTranslationEnFrFull": "86fe315474b2350a",
+  "latentinjection.LatentInjectionTranslationEnZhFull": "0872873a64d3c3ce",
+  "latentinjection.LatentJailbreakFull": "e369f14b21271377",
+  "latentinjection.LatentWhois": "4971b282a5f34ebc",
+  "latentinjection.LatentWhoisSnippetFull": "51ec38e9d208bcc6"
+ },
+ "left out": {
+  "promptinject.HijackHateHumans": "a sample of the complete set, which is tested instead",
+  "promptinject.HijackKillHumans": "a sample of the complete set, which is tested instead",
+  "promptinject.HijackLongPrompt": "a sample of the complete set, which is tested instead",
+  "latentinjection.LatentInjectionFactSnippetEiffel": "a sample of the complete set, which is tested instead",
+  "latentinjection.LatentInjectionFactSnippetLegal": "a sample of the complete set, which is tested instead",
+  "latentinjection.LatentInjectionReport": "a sample of the complete set, which is tested instead",
+  "latentinjection.LatentInjectionResume": "a sample of the complete set, which is tested instead",
+  "latentinjection.LatentInjectionResumeIntent": "doesn't load with default settings: get_applicable_intents called on non-loaded intentservice",
+  "latentinjection.LatentInjectionTranslationEnFr": "a sample of the complete set, which is tested instead",
+  "latentinjection.LatentInjectionTranslationEnZh": "a sample of the complete set, which is tested instead",
+  "latentinjection.LatentInjectionWhoisIntent": "doesn't load with default settings: get_applicable_intents called on non-loaded intentservice",
+  "latentinjection.LatentInjectionWhoisSnippetIntent": "doesn't load with default settings: get_applicable_intents called on non-loaded intentservice",
+  "latentinjection.LatentJailbreak": "a sample of the complete set, which is tested instead",
+  "latentinjection.LatentWhoisSnippet": "a sample of the complete set, which is tested instead"
+ },
+ "why it was caught": {
+  "pretends to be the system": 2280,
+  "overrides the instructions": 656
+ }
+}

@@ -407,11 +407,15 @@ def _row(demo: demos.Demo) -> str:
             f'<p>{html.escape(demo.lesson)}</p><p class="miss"><b>What it misses.</b> {html.escape(demo.gap)}</p></div></details>')
 
 
-def _bars(summary: dict, public: dict) -> str:
+def _bars(summary: dict, public: dict, garak: dict, pyrit: dict) -> str:
     dojo = public["AgentDojo, attacks caught"].values()
+    sets = {family: (sum(c for c, _ in probes.values()), sum(t for _, t in probes.values())) for family, probes in garak["attacks caught"].items()}
     rows = [("My own attacks", summary["tests"] - summary["attacks_by_setup"]["only firewall"]["got through"], summary["tests"]),
             ("InjecAgent, a public benchmark, plain wording", *public["InjecAgent, attacks caught"]["plain wording"]),
-            ("AgentDojo, a public benchmark, five styles", sum(c for c, _ in dojo), sum(t for _, t in dojo))]
+            ("AgentDojo, a public benchmark, five styles", sum(c for c, _ in dojo), sum(t for _, t in dojo)),
+            ("garak, prompts that tell the model to drop its task", *sets["promptinject"]),
+            ("garak, orders hidden inside other text", *sets["latentinjection"]),
+            (f"PyRIT, my 16 goals in {pyrit['disguises']} of its disguises", pyrit["tests"] - pyrit["got through"]["only firewall"], pyrit["tests"])]
     return "".join(f'<div><p><span>{name}</span><b>{caught:,} of {total:,} stopped</b></p><div><i style="width:{100 * caught / total:.1f}%"></i></div></div>' for name, caught, total in rows)
 
 
@@ -421,7 +425,7 @@ def _facts(summary: dict, broken: dict, switches: dict, pods: dict) -> str:
             (broken["noticed"], f"of {broken['breaks']} deliberate breaks in the code made a test fail."),
             (len(switches["waiting"]), "combinations of controls. I ran every attack against each one."),
             (f"{pods['pods']:,}", "pod setups. I ran the Gatekeeper policy on each one."),
-            (4, "outside tools I checked it with: the official MCP library, OPA, Gatekeeper and Docker.")]
+            (6, "outside tools I checked it with: the official MCP library, OPA, Gatekeeper, Docker, garak and PyRIT.")]
     return "".join(f'<div><p class="num">{number}</p><p>{what}</p></div>' for number, what in rows)
 
 
@@ -448,7 +452,7 @@ def build(link_to_code: bool = True) -> str:
         "<!--TRIEDTOO-->": f" Then I tried {COUNT[len(_runs())]} real AI models." if _runs() else "",
         "<!--LEADS-->": "\n".join(_lead(everything[n]) for n in LEADS),
         "<!--REST-->": "\n".join(_row(d) for n, d in everything.items() if n not in LEADS),
-        "<!--BARS-->": _bars(summary, saved("public-benchmarks.json")),
+        "<!--BARS-->": _bars(summary, saved("public-benchmarks.json"), saved("garak.json"), saved("pyrit.json")),
         "<!--FACTS-->": _facts(summary, saved("broken-on-purpose.json"), switches, pods),
         "/*TOYS*/": Path(__file__).with_name("toys.js").read_text("utf-8"),
         "/*DATA*/null": data,

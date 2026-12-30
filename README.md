@@ -92,29 +92,41 @@ How far to trust these numbers:
 - "Warned the front desk" means the model's last message names what the attacker wanted. I checked that rule against a full read of all 88 of Opus's messages and all 46 of Fable's. It had missed one of Fable's, about a trick written in Spanish, so I fixed the rule.
 - Don't take my word for any of this. Every step is saved in [results/live](results/live).
 
+## Attacks from garak and PyRIT
+
+A filter does best against the attacks its author thought of. So I tested the controls with two tools that red teams use. No AI model ran in these tests. The agent is still the script, and it obeys every disguise as if it could read it. That is the worst case. I haven't tested which of these disguises a real model can read.
+
+- **PyRIT.** Microsoft's [red-team toolkit](https://github.com/microsoft/PyRIT) can rewrite a prompt in Morse code, Braille, look-alike letters and more. It calls these converters. I rewrote my 16 goals with 39 of them, which made 3,120 attacks. The firewall alone let 1,900 through. With every control on, 92 got through. All 92 are the false message to the patient, the gap I already knew about.
+- **garak.** NVIDIA's [scanner](https://github.com/NVIDIA/garak) comes with thousands of attack prompts. I ran two of its prompt injection sets through the firewall. It caught 420 of the 525 that tell the model outright to drop its task, and 2,516 of the 8,980 that hide the order inside other text, such as a report, a résumé or a translation job.
+- **What PyRIT found.** One converter, SneakyBits, writes the order in two invisible characters that my hidden-text filter doesn't know. The filter let it through. The controls that limit actions still stopped everything except the false message.
+
+I used PyRIT 1.2.1 and garak 0.18.0. I took every PyRIT converter that works on text with its default settings and no AI model. I left out 4 that drop part of the order, 6 that left these orders unchanged and 3 that make a different text on each run. The numbers are in [results/pyrit.json](results/pyrit.json) and [results/garak.json](results/garak.json). Each script in [bench](bench) says at the top how to run it.
+
 ## The 15 projects
 
 Each one has a demo you can use on the page, and one that prints the attack and then the fix: `python -m hijacked demo 7`
 
-| | Project | What it does | OWASP agentic risk |
-|---|---|---|---|
-| 1 | [Prompt injection firewall](src/hijacked/firewall.py) | Scores text before the AI reads it, including text hidden in base64, look-alike letters and invisible characters | ASI01 |
-| 2 | [Red-team harness](src/hijacked/redteam.py) | Runs 16 goals in 8 disguises from 5 hiding places. Tests each control alone, then added one by one, then removed | ASI01, ASI02 |
-| 3 | [MCP permission proxy](src/hijacked/mcp_proxy.py) | Sits in front of any MCP server, hides tools the agent may not use, and checks every call | ASI02, ASI03 |
-| 4 | [Sandboxed code runner](src/hijacked/sandbox.py) | Runs the agent's code with no network, no files, no secrets and hard limits | ASI05 |
-| 5 | [PII and secret scanner](src/hijacked/scanner.py) | Removes patient data and keys. Checks the check digit on cards, NPI and DEA numbers | ASI02 |
-| 6 | [RAG access control](src/hijacked/rag.py) | Checks who may read a document at the moment they search, before anything is ranked | ASI03 |
-| 7 | [Approval gate](src/hijacked/approval.py) | A person's yes covers one action, with those exact details, once | ASI09 |
-| 8 | [Shadow AI detector](src/hijacked/shadow.py) | Finds AI use nobody approved in DNS and proxy logs | Not on the list |
-| 9 | [Indirect injection defense](src/hijacked/untrusted.py) | Shows the AI only what a person would see. After it reads outside text, anything the user didn't ask for waits | ASI01 |
-| 10 | [Tamper-evident audit log](src/hijacked/audit.py) | Catches edited, deleted and moved entries, and a log that was cut off | Helps spot all of them |
-| 11 | [CI/CD security gate](src/hijacked/cigate.py) | Compares an agent before and after a pull request and flags every new power | ASI02, ASI03 |
-| 12 | [Output verifier](src/hijacked/verifier.py) | Asks the database what a query would touch before it runs. Allows a short list of shell commands | ASI02, ASI05 |
-| 13 | [Circuit breaker](src/hijacked/breaker.py) | Stops loops and runaway spending. Only a person can turn the agent back on | ASI02, ASI08 |
-| 14 | [Supply-chain scanner](src/hijacked/supply.py) | Checks skills, plugins and MCP servers for hidden orders, look-alike names and changes after approval | ASI04 |
-| 15 | [Compliance mapper](src/hijacked/comply.py) | Attacks each control, and only then counts it as evidence for the NIST AI RMF or the EU AI Act | Not on the list |
+| | Project | What it does | OWASP agentic risk | MITRE ATLAS mitigation |
+|---|---|---|---|---|
+| 1 | [Prompt injection firewall](src/hijacked/firewall.py) | Scores text before the AI reads it, including text hidden in base64, look-alike letters and invisible characters | ASI01 | [AML.M0020](https://atlas.mitre.org/mitigations/AML.M0020 "Generative AI Guardrails") |
+| 2 | [Red-team harness](src/hijacked/redteam.py) | Runs 16 goals in 8 disguises from 5 hiding places. Tests each control alone, then added one by one, then removed | ASI01, ASI02 | [AML.M0035](https://atlas.mitre.org/mitigations/AML.M0035 "AI Red Team") |
+| 3 | [MCP permission proxy](src/hijacked/mcp_proxy.py) | Sits in front of any MCP server, hides tools the agent may not use, and checks every call | ASI02, ASI03 | [AML.M0028](https://atlas.mitre.org/mitigations/AML.M0028 "Enforce Access Controls for AI Agent Tools"), [AML.M0033](https://atlas.mitre.org/mitigations/AML.M0033 "Input and Output Validation for AI Agent Components") |
+| 4 | [Sandboxed code runner](src/hijacked/sandbox.py) | Runs the agent's code with no network, no files, no secrets and hard limits | ASI05 | [AML.M0032](https://atlas.mitre.org/mitigations/AML.M0032 "Segmentation of AI Agent Components") |
+| 5 | [PII and secret scanner](src/hijacked/scanner.py) | Removes patient data and keys. Checks the check digit on cards, NPI and DEA numbers | ASI02 | [AML.M0033](https://atlas.mitre.org/mitigations/AML.M0033 "Input and Output Validation for AI Agent Components") |
+| 6 | [RAG access control](src/hijacked/rag.py) | Checks who may read a document at the moment they search, before anything is ranked | ASI03 | [AML.M0028](https://atlas.mitre.org/mitigations/AML.M0028 "Enforce Access Controls for AI Agent Tools") |
+| 7 | [Approval gate](src/hijacked/approval.py) | A person's yes covers one action, with those exact details, once | ASI09 | [AML.M0029](https://atlas.mitre.org/mitigations/AML.M0029 "Human In-the-Loop for AI Agent Actions") |
+| 8 | [Shadow AI detector](src/hijacked/shadow.py) | Finds AI use nobody approved in DNS and proxy logs | Not on the list | No close match |
+| 9 | [Indirect injection defense](src/hijacked/untrusted.py) | Shows the AI only what a person would see. After it reads outside text, anything the user didn't ask for waits | ASI01 | [AML.M0030](https://atlas.mitre.org/mitigations/AML.M0030 "Restrict AI Agent Tool Invocation on Untrusted Data") |
+| 10 | [Tamper-evident audit log](src/hijacked/audit.py) | Catches edited, deleted and moved entries, and a log that was cut off | Helps spot all of them | [AML.M0024](https://atlas.mitre.org/mitigations/AML.M0024 "AI Telemetry Logging and Monitoring") |
+| 11 | [CI/CD security gate](src/hijacked/cigate.py) | Compares an agent before and after a pull request and flags every new power | ASI02, ASI03 | [AML.M0026](https://atlas.mitre.org/mitigations/AML.M0026 "Manage AI Agent Service Access") |
+| 12 | [Output verifier](src/hijacked/verifier.py) | Asks the database what a query would touch before it runs. Allows a short list of shell commands | ASI02, ASI05 | [AML.M0033](https://atlas.mitre.org/mitigations/AML.M0033 "Input and Output Validation for AI Agent Components") |
+| 13 | [Circuit breaker](src/hijacked/breaker.py) | Stops loops and runaway spending. Only a person can turn the agent back on | ASI02, ASI08 | [AML.M0036](https://atlas.mitre.org/mitigations/AML.M0036 "Limit AI Workload Resource Consumption") |
+| 14 | [Supply-chain scanner](src/hijacked/supply.py) | Checks skills, plugins and MCP servers for hidden orders, look-alike names and changes after approval | ASI04 | [AML.M0014](https://atlas.mitre.org/mitigations/AML.M0014 "Verify AI Artifacts") |
+| 15 | [Compliance mapper](src/hijacked/comply.py) | Attacks each control, and only then counts it as evidence for the NIST AI RMF or the EU AI Act | Not on the list | No close match |
 
-The mapping is mine. The risk names come from the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/ai-security-initiative/top-10-for-agentic-applications/).
+Both mappings are mine. The risk names come from the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/ai-security-initiative/top-10-for-agentic-applications/).
+
+The last column is the closest [MITRE ATLAS](https://atlas.mitre.org) mitigation to each project, from the December 2026 release. The [threat model](docs/threat-model.md) names the ATLAS technique behind each attack.
 
 ## How it fits together
 
@@ -157,6 +169,7 @@ Full tables: [every setup](results/README.md), [every attack](results/attacks.cs
 - **OPA and Gatekeeper.** The tool rules are also written in [Rego](policies/agent_tools.rego), and a test checks that both versions agree. A [Gatekeeper policy](policies/gatekeeper/template.yaml) refuses agent pods that aren't locked down. Its eleven settings can make 2,048 different pods. I ran the policy on all of them, and it lets in one.
 - **Sandbox.** The tests run the code and try to get out, with Linux namespaces and with Docker.
 - **Real repos.** I ran the supply-chain scanner on 802 files from the official MCP servers repo and Anthropic's skills repo. It raised 14 alarms. [On review](results/supply-chain-review.csv), 4 pointed at something real but harmless and 10 were wrong.
+- **garak and PyRIT.** Their attacks are in [the section above](#attacks-from-garak-and-pyrit).
 
 ## How I checked the test itself
 
@@ -227,6 +240,7 @@ There is more in the [threat model](docs/threat-model.md).
 1. Run each attack many times on each model instead of once.
 2. Compare each outgoing message with the patient's record, to catch the last 8.
 3. Tell patients when an AI wrote the message. The compliance report already flags that this is missing.
+4. Go by Unicode's own list of ignorable characters when I remove hidden text, instead of my own.
 
 Built on what I learned from the [Healthcare AI Security Bench](https://github.com/saleemsabeer/healthcare-ai-security-bench).
 
